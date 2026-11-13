@@ -1,0 +1,82 @@
+.shell {
+  height: 100vh;
+}
+
+.shell-nav {
+  width: 240px;
+  border-right: 1px solid var(--app-border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 0 20px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--mat-sys-primary);
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--mat-sys-surface);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.user-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.role-badge {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--mat-sys-surface-container-high);
+  font-size: 12px;
+}
+
+.menu-email {
+  font-size: 13px;
+}
+
+.global-progress {
+  position: sticky;
+  top: 64px;
+  z-index: 2;
+}
+
+.content {
+  padding: 24px;
+  max-width: 1280px;
+}
+
+@media (max-width: 599px) {
+  .user-name {
+    display: none;
+  }
+  .content {
+    padding: 16px;
+  }
+}

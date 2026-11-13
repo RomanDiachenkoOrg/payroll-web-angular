@@ -1,0 +1,83 @@
+<app-page-header [title]="'Welcome back, ' + (auth.user()?.name ?? '')" [subtitle]="isEmployee() ? 'Your pay at a glance' : scopeLabel() + ' overview'" />
+
+@if (loaded()) {
+  <section class="stats" aria-label="Key figures">
+    @if (isEmployee()) {
+      <div class="stat">
+        <div class="stat-label">Last net pay</div>
+        <div class="stat-value">{{ myPayslips()[0]?.net ?? 0 | currency: 'USD' }}</div>
+        <div class="stat-hint">{{ myPayslips()[0]?.period | period }}</div>
+      </div>
+    } @else {
+      <div class="stat" data-testid="stat-headcount">
+        <div class="stat-label">Active headcount</div>
+        <div class="stat-value">{{ headcount() }}</div>
+        @if (auth.isAdmin()) {
+          <div class="stat-hint">{{ hourlyShare() | percent }} paid hourly</div>
+        }
+      </div>
+      <div class="stat" data-testid="stat-last-payroll">
+        <div class="stat-label">Last payroll (gross)</div>
+        <div class="stat-value">{{ lastPayroll()?.totals?.gross ?? 0 | currency: 'USD' : 'symbol' : '1.0-0' }}</div>
+        <div class="stat-hint">
+          {{ lastPayroll()?.period | period }} · net {{ lastPayroll()?.totals?.net ?? 0 | currency: 'USD' : 'symbol' : '1.0-0' }}
+        </div>
+      </div>
+    }
+    <div class="stat" data-testid="stat-pending">
+      <div class="stat-label">{{ isEmployee() ? 'My open timesheets' : 'Timesheets awaiting approval' }}</div>
+      <div class="stat-value">{{ pendingTimesheets() }}</div>
+      <div class="stat-hint"><a routerLink="/timesheets">Go to timesheets</a></div>
+    </div>
+    <div class="stat" data-testid="stat-next-pay">
+      <div class="stat-label">Next pay date</div>
+      <div class="stat-value">{{ nextPayDate() | date: 'MMM d' }}</div>
+      <div class="stat-hint">{{ nextPayDate() | date: 'EEEE, y' }}</div>
+    </div>
+  </section>
+
+  <div class="dash-grid">
+    @if (isEmployee()) {
+      <section class="panel">
+        <h2>Recent payslips</h2>
+        @for (p of myPayslips().slice(0, 4); track p.id) {
+          <a class="list-row" [routerLink]="['/payslips', p.id]">
+            <span>{{ p.period | period }}</span>
+            <span class="num">{{ p.net | currency: 'USD' }}</span>
+          </a>
+        } @empty {
+          <p class="muted">No payslips yet.</p>
+        }
+      </section>
+    } @else {
+      <section class="panel">
+        <h2>Payroll cost by department</h2>
+        <p class="muted chart-caption">Gross pay, {{ lastPayroll()?.period | period }}</p>
+        <div class="bars" role="table" aria-label="Payroll cost by department">
+          @for (b of deptBars(); track b.name) {
+            <div class="bar-row" role="row">
+              <span class="bar-label" role="cell">{{ b.name }}</span>
+              <span class="bar-track" role="cell"><span class="bar-fill" [style.width.%]="b.pct"></span></span>
+              <span class="bar-value num" role="cell">{{ b.gross | currency: 'USD' : 'symbol' : '1.0-0' }}</span>
+            </div>
+          }
+        </div>
+      </section>
+
+      @if (auth.isAdmin()) {
+        <section class="panel">
+          <h2>Recent pay runs</h2>
+          @for (r of recentRuns(); track r.id) {
+            <a class="list-row" [routerLink]="['/pay-runs', r.id]">
+              <span>{{ r.period | period }}</span>
+              <app-status-chip [status]="r.status" />
+              <span class="num">{{ r.totals?.net ?? 0 | currency: 'USD' : 'symbol' : '1.0-0' }}</span>
+            </a>
+          }
+        </section>
+      }
+    }
+  </div>
+} @else {
+  <p class="muted">Loading…</p>
+}

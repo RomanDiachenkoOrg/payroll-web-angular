@@ -1,0 +1,58 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav
+    #drawer
+    class="shell-nav no-print"
+    [mode]="isHandset() ? 'over' : 'side'"
+    [opened]="!isHandset()"
+    [attr.role]="isHandset() ? 'dialog' : 'navigation'"
+  >
+    <div class="brand">
+      <mat-icon>account_balance_wallet</mat-icon>
+      <span>Acme Payroll</span>
+    </div>
+    <mat-nav-list aria-label="Main navigation">
+      @for (item of navItems(); track item.link) {
+        <a
+          mat-list-item
+          [routerLink]="item.link"
+          routerLinkActive
+          #rla="routerLinkActive"
+          [activated]="rla.isActive"
+          (click)="isHandset() && drawer.close()"
+        >
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar class="topbar no-print">
+      @if (isHandset()) {
+        <button mat-icon-button aria-label="Toggle navigation" (click)="drawer.toggle()">
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
+      <span class="spacer"></span>
+      <button mat-button [matMenuTriggerFor]="userMenu" class="user-button" data-testid="user-menu">
+        <span class="avatar">{{ initials() }}</span>
+        <span class="user-name">{{ auth.user()?.name }}</span>
+        <span class="role-badge">{{ auth.role() }}</span>
+      </button>
+      <mat-menu #userMenu="matMenu" xPosition="before">
+        <div class="menu-email" mat-menu-item disabled>{{ auth.user()?.email }}</div>
+        @if (!auth.isAdmin()) {
+          <a mat-menu-item routerLink="/profile"><mat-icon>badge</mat-icon>My profile</a>
+        }
+        <button mat-menu-item (click)="logout()" data-testid="logout"><mat-icon>logout</mat-icon>Sign out</button>
+      </mat-menu>
+    </mat-toolbar>
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" class="global-progress no-print" />
+    }
+    <main class="content">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>
