@@ -1,0 +1,68 @@
+<app-page-header title="Payroll cost by department" [subtitle]="includedRuns().length + ' pay run(s) included'">
+  <button mat-stroked-button (click)="exportCsv()" [disabled]="!rows().length" data-testid="report-csv">
+    <mat-icon>download</mat-icon>Export CSV
+  </button>
+</app-page-header>
+
+<form class="filters" [formGroup]="form" aria-label="Report period">
+  <mat-form-field>
+    <mat-label>From period</mat-label>
+    <input matInput id="report-from" type="month" formControlName="from" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>To period</mat-label>
+    <input matInput id="report-to" type="month" formControlName="to" />
+  </mat-form-field>
+  <mat-checkbox formControlName="paidOnly">Paid pay runs only</mat-checkbox>
+</form>
+
+@if (invalidRange()) {
+  <div class="form-error panel" role="alert"><mat-icon>error_outline</mat-icon>“From” must not be after “To”.</div>
+}
+
+<div class="table-wrap">
+  <table class="mat-mdc-table report-table">
+    <thead>
+      <tr>
+        <th scope="col">Department</th>
+        <th scope="col" class="num">Employees</th>
+        <th scope="col" class="num">Gross</th>
+        <th scope="col" class="num">Income tax</th>
+        <th scope="col" class="num">Social</th>
+        <th scope="col" class="num">Pension</th>
+        <th scope="col" class="num">Other</th>
+        <th scope="col" class="num">Net</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of rows(); track r.departmentId) {
+        <tr>
+          <th scope="row">{{ r.department }}</th>
+          <td class="num">{{ r.employees }}</td>
+          <td class="num">{{ r.gross | currency: 'USD' }}</td>
+          <td class="num">{{ r.tax | currency: 'USD' }}</td>
+          <td class="num">{{ r.social | currency: 'USD' }}</td>
+          <td class="num">{{ r.pension | currency: 'USD' }}</td>
+          <td class="num">{{ r.other | currency: 'USD' }}</td>
+          <td class="num">{{ r.net | currency: 'USD' }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="8" class="no-data">No data for the selected period.</td></tr>
+      }
+    </tbody>
+    @if (rows().length) {
+      <tfoot>
+        <tr>
+          <th scope="row">Total</th>
+          <td class="num">{{ totals().employees }}</td>
+          <td class="num">{{ totals().gross | currency: 'USD' }}</td>
+          <td class="num">{{ totals().tax | currency: 'USD' }}</td>
+          <td class="num">{{ totals().social | currency: 'USD' }}</td>
+          <td class="num">{{ totals().pension | currency: 'USD' }}</td>
+          <td class="num">{{ totals().other | currency: 'USD' }}</td>
+          <td class="num">{{ totals().net | currency: 'USD' }}</td>
+        </tr>
+      </tfoot>
+    }
+  </table>
+</div>
