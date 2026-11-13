@@ -1,0 +1,18 @@
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(90px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+
+@media (max-width: 800px) {
+  .week-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.totals {
+  display: flex;
+  gap: 12px;
+  margin: 4px 0 16px;
+}

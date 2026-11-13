@@ -1,0 +1,111 @@
+@if (run(); as r) {
+  <app-page-header [title]="'Pay run – ' + (r.period | period)" [subtitle]="'Pay date ' + (r.payDate | date: 'mediumDate')">
+    <a mat-button routerLink="/pay-runs"><mat-icon>arrow_back</mat-icon>All pay runs</a>
+    @if (lines().length) {
+      <button mat-stroked-button (click)="exportCsv()"><mat-icon>download</mat-icon>Export CSV</button>
+    }
+    @if (canCalculate()) {
+      <button mat-stroked-button (click)="calculate()" [disabled]="busy()" data-testid="calculate">
+        <mat-icon>calculate</mat-icon>{{ r.status === 'Calculated' ? 'Recalculate' : 'Calculate' }}
+      </button>
+    }
+    @if (r.status === 'Approved') {
+      <button mat-stroked-button (click)="reopen()" [disabled]="busy()">Reopen</button>
+    }
+    @if (r.status === 'Calculated') {
+      <button mat-flat-button (click)="approve()" [disabled]="busy() || !canApprove()" data-testid="approve">Approve</button>
+    }
+    @if (canMarkPaid()) {
+      <button mat-flat-button (click)="markPaid()" [disabled]="busy()" data-testid="mark-paid">Mark as paid</button>
+    }
+  </app-page-header>
+
+  <ol class="flow" aria-label="Pay run status">
+    @for (s of flow; track s; let i = $index) {
+      <li [class.done]="i < stepIndex()" [class.current]="i === stepIndex()" [attr.aria-current]="i === stepIndex() ? 'step' : null">
+        {{ s }}
+      </li>
+    }
+  </ol>
+
+  @if (locked()) {
+    <p class="lock-note"><mat-icon>lock</mat-icon> Paid on {{ r.paidAt | date: 'medium' }}. This pay run is locked.</p>
+  }
+
+  @if (r.totals; as t) {
+    <section class="stats">
+      <div class="stat"><div class="stat-label">Employees</div><div class="stat-value">{{ t.employees }}</div></div>
+      <div class="stat"><div class="stat-label">Gross</div><div class="stat-value">{{ t.gross | currency: 'USD' }}</div></div>
+      <div class="stat">
+        <div class="stat-label">Deductions</div>
+        <div class="stat-value">{{ t.tax + t.social + t.pension + t.other | currency: 'USD' }}</div>
+        <div class="stat-hint">tax {{ t.tax | currency: 'USD' : 'symbol' : '1.0-0' }} · social {{ t.social | currency: 'USD' : 'symbol' : '1.0-0' }}</div>
+      </div>
+      <div class="stat"><div class="stat-label">Net pay</div><div class="stat-value">{{ t.net | currency: 'USD' }}</div></div>
+    </section>
+  }
+
+  <div class="table-wrap">
+    <table mat-table [dataSource]="lines()" class="lines">
+      <ng-container matColumnDef="employee">
+        <th mat-header-cell *matHeaderCellDef>Employee</th>
+        <td mat-cell *matCellDef="let p"><a [routerLink]="['/employees', p.employeeId]">{{ p.employeeName }}</a></td>
+      </ng-container>
+      <ng-container matColumnDef="department">
+        <th mat-header-cell *matHeaderCellDef>Department</th>
+        <td mat-cell *matCellDef="let p">{{ p.departmentId | departmentName: departments() }}</td>
+      </ng-container>
+      <ng-container matColumnDef="payType">
+        <th mat-header-cell *matHeaderCellDef>Type</th>
+        <td mat-cell *matCellDef="let p">{{ p.payType }}</td>
+      </ng-container>
+      <ng-container matColumnDef="hours">
+        <th mat-header-cell *matHeaderCellDef class="num">Hours (OT)</th>
+        <td mat-cell *matCellDef="let p" class="num">
+          @if (p.payType === 'Hourly') {
+            {{ p.regularHours | number: '1.0-2' }} ({{ p.overtimeHours | number: '1.0-2' }})
+          } @else {
+            —
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="gross">
+        <th mat-header-cell *matHeaderCellDef class="num">Gross</th>
+        <td mat-cell *matCellDef="let p" class="num">{{ p.gross | currency: 'USD' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="tax">
+        <th mat-header-cell *matHeaderCellDef class="num">Tax</th>
+        <td mat-cell *matCellDef="let p" class="num">{{ p.tax | currency: 'USD' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="social">
+        <th mat-header-cell *matHeaderCellDef class="num">Social</th>
+        <td mat-cell *matCellDef="let p" class="num">{{ p.social | currency: 'USD' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="pension">
+        <th mat-header-cell *matHeaderCellDef class="num">Pension</th>
+        <td mat-cell *matCellDef="let p" class="num">{{ p.pension | currency: 'USD' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="other">
+        <th mat-header-cell *matHeaderCellDef class="num">Other</th>
+        <td mat-cell *matCellDef="let p" class="num">{{ otherTotal(p) | currency: 'USD' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="net">
+        <th mat-header-cell *matHeaderCellDef class="num">Net</th>
+        <td mat-cell *matCellDef="let p" class="num"><strong>{{ p.net | currency: 'USD' }}</strong></td>
+      </ng-container>
+      <ng-container matColumnDef="view">
+        <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Payslip</span></th>
+        <td mat-cell *matCellDef="let p">
+          <a mat-icon-button [routerLink]="['/payslips', p.id]" matTooltip="View payslip" aria-label="View payslip"><mat-icon>receipt_long</mat-icon></a>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <tr class="mat-row" *matNoDataRow>
+        <td class="no-data" [attr.colspan]="columns.length">Not calculated yet. Use “Calculate” to generate payslips.</td>
+      </tr>
+    </table>
+  </div>
+} @else {
+  <p class="muted">Loading…</p>
+}

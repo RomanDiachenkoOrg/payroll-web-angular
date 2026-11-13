@@ -1,0 +1,74 @@
+@if (payslip(); as p) {
+  <div class="toolbar no-print">
+    <button mat-button (click)="back()"><mat-icon>arrow_back</mat-icon>Back</button>
+    <span class="spacer"></span>
+    <button mat-stroked-button (click)="exportCsv()" data-testid="payslip-csv"><mat-icon>download</mat-icon>CSV</button>
+    <button mat-flat-button (click)="print()"><mat-icon>print</mat-icon>Print</button>
+  </div>
+
+  <article class="payslip" aria-label="Payslip">
+    <header class="payslip-head">
+      <div>
+        <div class="company">Acme Inc.</div>
+        <div class="muted">1 Market Street, Springfield</div>
+      </div>
+      <div class="title">
+        <h1>Payslip</h1>
+        <div>{{ p.period | period }}</div>
+      </div>
+    </header>
+
+    <section class="meta">
+      <div><span class="muted">Employee</span><strong>{{ p.employeeName }}</strong></div>
+      <div><span class="muted">Employee ID</span>{{ p.employeeId }}</div>
+      <div><span class="muted">Department</span>{{ p.departmentId | departmentName: departments() }}</div>
+      <div><span class="muted">Pay date</span>{{ p.payDate | date: 'mediumDate' }}</div>
+      <div><span class="muted">Pay type</span>{{ p.payType }}</div>
+      @if (p.payType === 'Salaried') {
+        <div><span class="muted">Annual salary</span>{{ p.annualSalary | currency: 'USD' }}</div>
+      } @else {
+        <div><span class="muted">Hourly rate</span>{{ p.hourlyRate | currency: 'USD' }}</div>
+      }
+    </section>
+
+    <table class="breakdown">
+      <thead>
+        <tr><th scope="col">Earnings</th><th scope="col" class="num">Amount</th></tr>
+      </thead>
+      <tbody>
+        @if (p.payType === 'Hourly') {
+          <tr>
+            <td>Regular hours ({{ p.regularHours | number: '1.0-2' }} h × {{ p.hourlyRate | currency: 'USD' }})</td>
+            <td class="num">{{ p.regularHours * (p.hourlyRate ?? 0) | currency: 'USD' }}</td>
+          </tr>
+          <tr>
+            <td>Overtime ({{ p.overtimeHours | number: '1.0-2' }} h × 1.5)</td>
+            <td class="num">{{ p.overtimeHours * (p.hourlyRate ?? 0) * 1.5 | currency: 'USD' }}</td>
+          </tr>
+        } @else {
+          <tr><td>Monthly salary</td><td class="num">{{ p.gross | currency: 'USD' }}</td></tr>
+        }
+        <tr class="subtotal"><th scope="row">Gross pay</th><td class="num">{{ p.gross | currency: 'USD' }}</td></tr>
+      </tbody>
+    </table>
+
+    <table class="breakdown">
+      <thead>
+        <tr><th scope="col">Deductions</th><th scope="col" class="num">Amount</th></tr>
+      </thead>
+      <tbody>
+        @for (d of deductions(); track d.label) {
+          <tr><td>{{ d.label }}</td><td class="num">−{{ d.amount | currency: 'USD' }}</td></tr>
+        }
+        <tr class="subtotal"><th scope="row">Total deductions</th><td class="num">−{{ totalDeductions() | currency: 'USD' }}</td></tr>
+      </tbody>
+    </table>
+
+    <div class="net">
+      <span>Net pay</span>
+      <strong data-testid="net-pay">{{ p.net | currency: 'USD' }}</strong>
+    </div>
+  </article>
+} @else {
+  <p class="muted">Loading…</p>
+}

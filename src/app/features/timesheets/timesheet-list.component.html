@@ -1,0 +1,70 @@
+<app-page-header title="Timesheets" subtitle="Weekly hours, Monday to Sunday">
+  <a mat-flat-button routerLink="/timesheets/new" data-testid="new-timesheet"><mat-icon>add</mat-icon>New timesheet</a>
+</app-page-header>
+
+<div class="filters">
+  <mat-button-toggle-group
+    name="status"
+    aria-label="Filter by status"
+    [value]="status()"
+    (change)="status.set($event.value)"
+    hideSingleSelectionIndicator
+  >
+    <mat-button-toggle value="All">All ({{ counts()['All'] }})</mat-button-toggle>
+    @for (s of statuses; track s) {
+      <mat-button-toggle [value]="s">{{ s }} ({{ counts()[s] }})</mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+</div>
+
+<div class="table-wrap">
+  <table mat-table [dataSource]="filtered()">
+    <ng-container matColumnDef="employee">
+      <th mat-header-cell *matHeaderCellDef>Employee</th>
+      <td mat-cell *matCellDef="let r">{{ r.name }}</td>
+    </ng-container>
+    <ng-container matColumnDef="week">
+      <th mat-header-cell *matHeaderCellDef>Week of</th>
+      <td mat-cell *matCellDef="let r">{{ r.ts.weekStart | date: 'mediumDate' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="hours">
+      <th mat-header-cell *matHeaderCellDef class="num">Hours</th>
+      <td mat-cell *matCellDef="let r" class="num">
+        {{ r.hours | number: '1.0-2' }}
+        @if (r.hours > 40) {
+          <mat-icon class="ot-icon" matTooltip="Includes overtime" aria-label="Includes overtime">schedule</mat-icon>
+        }
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let r">
+        <app-status-chip [status]="r.ts.status" />
+        @if (r.ts.status === 'Rejected' && r.ts.rejectionReason) {
+          <div class="muted small">{{ r.ts.rejectionReason }}</div>
+        }
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="submittedAt">
+      <th mat-header-cell *matHeaderCellDef>Submitted</th>
+      <td mat-cell *matCellDef="let r">{{ r.ts.submittedAt ? (r.ts.submittedAt | date: 'short') : '—' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Actions</span></th>
+      <td mat-cell *matCellDef="let r" (click)="$event.stopPropagation()">
+        @if (canDecide(r)) {
+          <button mat-button (click)="approve(r)" data-testid="approve-timesheet">Approve</button>
+          <button mat-button class="danger-text" (click)="reject(r)" data-testid="reject-timesheet">Reject</button>
+        } @else if (canEdit(r)) {
+          <a mat-button [routerLink]="['/timesheets', r.ts.id]">Edit</a>
+        }
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns" class="row-link" (click)="open(row)"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="no-data" [attr.colspan]="columns.length">No timesheets with this status.</td>
+    </tr>
+  </table>
+</div>
