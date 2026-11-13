@@ -1,0 +1,108 @@
+@if (employee(); as e) {
+  <app-page-header [title]="e.firstName + ' ' + e.lastName" [subtitle]="e.position + ' · ' + (e.departmentId | departmentName: departments())">
+    @if (auth.isAdmin()) {
+      <a mat-stroked-button [routerLink]="['/employees', e.id, 'edit']"><mat-icon>edit</mat-icon>Edit</a>
+    }
+    @if (!isOwnProfile() || auth.isAdmin()) {
+      <a mat-button routerLink="/employees"><mat-icon>arrow_back</mat-icon>Back to list</a>
+    }
+  </app-page-header>
+
+  <section class="panel profile">
+    <dl>
+      <div><dt>Status</dt><dd><app-status-chip [status]="e.status" /></dd></div>
+      <div><dt>Email</dt><dd><a [href]="'mailto:' + e.email">{{ e.email }}</a></dd></div>
+      <div><dt>Phone</dt><dd>{{ e.phone || '—' }}</dd></div>
+      <div><dt>Hire date</dt><dd>{{ e.hireDate | date: 'mediumDate' }}</dd></div>
+      @if (e.terminationDate) {
+        <div><dt>Termination date</dt><dd>{{ e.terminationDate | date: 'mediumDate' }}</dd></div>
+      }
+      <div><dt>Pay type</dt><dd>{{ e.payType }}</dd></div>
+      @if (canSeePay()) {
+        <div>
+          <dt>{{ e.payType === 'Salaried' ? 'Annual salary' : 'Hourly rate' }}</dt>
+          <dd>{{ (e.payType === 'Salaried' ? e.annualSalary : e.hourlyRate) | currency: 'USD' }}</dd>
+        </div>
+        <div><dt>Pension plan</dt><dd>{{ e.pensionOptIn ? 'Enrolled (3%)' : 'Not enrolled' }}</dd></div>
+        <div>
+          <dt>Deductions</dt>
+          <dd>
+            @for (d of e.deductions; track d.deductionTypeId) {
+              <div>{{ deductionName(d.deductionTypeId) }}: {{ d.amount | currency: 'USD' }}</div>
+            } @empty {
+              —
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+  </section>
+
+  @if (canSeePay()) {
+    <mat-tab-group animationDuration="0ms">
+      <mat-tab label="Payslips ({{ payslips().length }})">
+        <div class="table-wrap tab-body">
+          <table mat-table [dataSource]="payslips()">
+            <ng-container matColumnDef="period">
+              <th mat-header-cell *matHeaderCellDef>Period</th>
+              <td mat-cell *matCellDef="let p">{{ p.period | period }}</td>
+            </ng-container>
+            <ng-container matColumnDef="payDate">
+              <th mat-header-cell *matHeaderCellDef>Pay date</th>
+              <td mat-cell *matCellDef="let p">{{ p.payDate | date: 'mediumDate' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="gross">
+              <th mat-header-cell *matHeaderCellDef class="num">Gross</th>
+              <td mat-cell *matCellDef="let p" class="num">{{ p.gross | currency: 'USD' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="net">
+              <th mat-header-cell *matHeaderCellDef class="num">Net</th>
+              <td mat-cell *matCellDef="let p" class="num">{{ p.net | currency: 'USD' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="view">
+              <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">View</span></th>
+              <td mat-cell *matCellDef="let p"><a mat-button [routerLink]="['/payslips', p.id]">View</a></td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="payslipColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: payslipColumns"></tr>
+            <tr class="mat-row" *matNoDataRow>
+              <td class="no-data" [attr.colspan]="payslipColumns.length">No payslips yet.</td>
+            </tr>
+          </table>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Salary history">
+        <div class="tab-body">
+          @if (auth.isAdmin() && e.status === 'Active') {
+            <button mat-stroked-button class="raise-button" (click)="addRaise()" data-testid="add-raise">
+              <mat-icon>trending_up</mat-icon>Add raise
+            </button>
+          }
+          <div class="table-wrap">
+            <table mat-table [dataSource]="history()">
+              <ng-container matColumnDef="effectiveDate">
+                <th mat-header-cell *matHeaderCellDef>Effective</th>
+                <td mat-cell *matCellDef="let h">{{ h.effectiveDate | date: 'mediumDate' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="amount">
+                <th mat-header-cell *matHeaderCellDef class="num">Amount</th>
+                <td mat-cell *matCellDef="let h" class="num">
+                  {{ h.amount | currency: 'USD' }}<span class="muted">{{ h.payType === 'Salaried' ? '/yr' : '/h' }}</span>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="reason">
+                <th mat-header-cell *matHeaderCellDef>Reason</th>
+                <td mat-cell *matCellDef="let h">{{ h.reason }}</td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="historyColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: historyColumns"></tr>
+            </table>
+          </div>
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  }
+} @else {
+  <p class="muted">Loading…</p>
+}
