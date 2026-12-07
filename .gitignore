@@ -42,3 +42,7 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 /.angular
+
+# qualinaut: local state and secrets
+.qlt/
+.env
